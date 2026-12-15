@@ -84,6 +84,10 @@ class ToVerilog2005(ToVerilog2005Stm):
         t = var.type
         w = self.out.write
 
+        if var.hdlAttributes:
+            self.visit_hdlAttributes(var.hdlAttributes)
+            w("\n")
+
         if var.is_const:
             w("localparam ")
             assert var.value is not None, var.name

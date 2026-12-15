@@ -4,6 +4,7 @@
 import os
 import unittest
 
+from hdlConvertorAst.hdlAst import HdlContext, HdlIdDef, HdlModuleDec, HdlModuleDef
 from hdlConvertorAst.hdlAst._expr import HdlValueId
 from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json_file
 from hdlConvertorAst.to.basic_hdl_sim_model._main import ToBasicHdlSimModel
@@ -102,6 +103,34 @@ class FromJsonToHdlTC(unittest.TestCase):
             ref = f.read()
 
         self.assertEqual(ref, res_str)
+
+    def test_verilog_declaration_attributes(self):
+        context = HdlContext()
+        module = HdlModuleDef()
+        module.dec = HdlModuleDec()
+        module.dec.name = "top"
+        context.objs.append(module)
+
+        for name, attrs in (
+            ("attributed", [("keep", None), ("myattr", "test")]),
+            ("plain", None),
+        ):
+            declaration = HdlIdDef()
+            declaration.name = name
+            declaration.type = HdlValueId("wire")
+            declaration.hdlAttributes = attrs
+            module.objs.append(declaration)
+
+        buffer = StringIO()
+        ToVerilog2005(buffer).visit_HdlContext(context)
+        self.assertEqual(
+            buffer.getvalue(),
+            'module top;\n'
+            '    (* keep, myattr="test" *)\n'
+            '    wire attributed;\n'
+            '    wire plain;\n'
+            'endmodule\n',
+        )
 
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
